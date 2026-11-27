@@ -106,22 +106,24 @@ export default function HomeEffects() {
       S.setProperty("--ts", String(k));
       S.setProperty("--tx", sx + c.x - A.x + "px");
       S.setProperty("--ty", sy + c.y - A.y + "px");
+      intro.dataset.measured = "1"; // CSS shows the exact-size photo and the card frame from here on
     };
     measure();
     on("resize", measure);
     document.fonts?.ready.then(() => !signal.aborted && measure());
 
     /* first scroll gesture plays the photo-to-cards transition and nothing else;
-       the page only scrolls normally after it has finished */
+       the page only scrolls normally after it has finished. It plays once per
+       page load: coming back to the top keeps the cards view and never locks
+       scrolling again. */
     let go = false,
       lockT = 0,
-      lastW = 0,
       ty0: number | null = null,
       tUsed = false;
     const setGo = (g: boolean) => {
-      if (g === go) return;
-      go = g;
-      B.classList.toggle("go", g);
+      if (g === go || !g) return;
+      go = true;
+      B.classList.add("go");
       lockT = performance.now() + (RM ? 300 : 1150);
     };
     const locked = () => performance.now() < lockT;
@@ -129,21 +131,16 @@ export default function HomeEffects() {
     on(
       "wheel",
       (e) => {
-        const now = performance.now(),
-          fresh = now - lastW > 250;
-        lastW = now;
+        const now = performance.now();
         if (locked()) {
           e.preventDefault();
           lockT = Math.max(lockT, now + 120);
           return;
         } /* swallow trackpad momentum */
-        if (!atTop() || Math.abs(e.deltaY) < 1) return;
-        if (!go && e.deltaY > 0) {
+        if (go || !atTop() || Math.abs(e.deltaY) < 1) return;
+        if (e.deltaY > 0) {
           e.preventDefault();
           setGo(true);
-        } else if (go && e.deltaY < 0 && fresh) {
-          e.preventDefault();
-          setGo(false);
         }
       },
       { passive: false },
@@ -165,15 +162,11 @@ export default function HomeEffects() {
           if (tUsed && e.cancelable) e.preventDefault();
           return;
         }
-        if (!atTop()) return;
-        if (!go && dy > 8) {
+        if (go || !atTop()) return;
+        if (dy > 8) {
           tUsed = true;
           if (e.cancelable) e.preventDefault();
           setGo(true);
-        } else if (go && dy < -8) {
-          tUsed = true;
-          if (e.cancelable) e.preventDefault();
-          setGo(false);
         }
       },
       { passive: false },
@@ -194,13 +187,10 @@ export default function HomeEffects() {
         e.preventDefault();
         return;
       }
-      if (!atTop()) return;
-      if (!go && dn) {
+      if (go || !atTop()) return;
+      if (dn) {
         e.preventDefault();
         setGo(true);
-      } else if (go && up) {
-        e.preventDefault();
-        setGo(false);
       }
     });
 
@@ -570,25 +560,18 @@ export default function HomeEffects() {
         }
         pan.forEach((p) => p.style.setProperty("--fz", Math.min(1, p.clientWidth / 660).toFixed(4)));
       };
-      let done = false;
+      /* The section keeps its full scroll length in both directions. (The original
+         collapsed it after the first pass and corrected scrollY to compensate,
+         which jumped visibly whenever smooth/momentum scrolling was in flight.) */
       const upd = () => {
         if (!wide()) {
           fitP();
           pan.forEach((p) => p.classList.add("on"));
           return;
         }
-        if (done) return;
         const r = sec.getBoundingClientRect(),
           span = sec.offsetHeight - innerHeight;
-        /* walked all the way through once: collapse to one screen so scrolling back up just passes it */
-        if (r.bottom <= 0) {
-          const h = sec.offsetHeight;
-          done = true;
-          set(n - 1);
-          sec.classList.add("done");
-          scrollTo({ top: scrollY - (h - sec.offsetHeight), behavior: "instant" });
-          return;
-        }
+        if (r.top > innerHeight || r.bottom < 0) return; // off screen: nothing to drive
         const k = clamp(-r.top / span);
         set(Math.min(n - 1, Math.floor(k * n * 0.999)));
       };
@@ -601,10 +584,6 @@ export default function HomeEffects() {
         l.querySelector("button")!.addEventListener(
           "click",
           () => {
-            if (done) {
-              set(i);
-              return;
-            }
             const span = sec.offsetHeight - innerHeight;
             scrollTo({ top: sec.offsetTop + (span * (i + 0.5)) / n, behavior: RM ? "auto" : "smooth" });
           },

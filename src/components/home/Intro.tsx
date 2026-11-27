@@ -1,8 +1,11 @@
+import { INTRO_MEASURE_SCRIPT } from "./introMeasure";
+
 /** Intro: the full-bleed picture becomes the middle card on first scroll */
 export default function Intro() {
   return (
     <section className="intro" id="top" aria-label="Introduction">
-      <div className="istage">
+      {/* style and data-measured are written by the inline script below before hydration */}
+      <div className="istage" suppressHydrationWarning>
         <div className="sheet" />
         <div className="after" id="after">
           <div className="t">
@@ -78,6 +81,7 @@ export default function Intro() {
           <a className="pill w fade" style={{ animationDelay: ".45s" }} href="#demo">Book a demo</a>
         </div>
       </div>
+      <script dangerouslySetInnerHTML={{ __html: INTRO_MEASURE_SCRIPT }} />
     </section>
   );
 }

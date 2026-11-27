@@ -693,3 +693,9 @@ footer ul{list-style:none;margin:0;padding:0}footer li{padding:5px 0;font-size:1
 .sc-left{max-width:560px}
 .logos,.hrg,.night,.teams,.mesh,.cl-grid{max-width:1480px}
 .stage{max-width:1320px}}
+
+/* intro before JS has measured it (first paint, before hydration): show the photo
+   with the same cover framing the script computes, and keep the card frame hidden,
+   so nothing stretches or jumps when the measurements arrive */
+.istage:not([data-measured]) .ph{background-size:cover;background-position:50% 30%}
+.istage:not([data-measured]) .frame{opacity:0}
