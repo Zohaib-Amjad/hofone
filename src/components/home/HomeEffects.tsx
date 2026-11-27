@@ -112,18 +112,21 @@ export default function HomeEffects() {
     on("resize", measure);
     document.fonts?.ready.then(() => !signal.aborted && measure());
 
-    /* first scroll gesture plays the photo-to-cards transition and nothing else;
-       the page only scrolls normally after it has finished. It plays once per
-       page load: coming back to the top keeps the cards view and never locks
-       scrolling again. */
+    /* Scrolling down from the top plays the photo-to-cards transition and nothing
+       else; the page only scrolls normally after it has finished. Scrolling back
+       up to the top plays it in reverse (the centre card grows back to full
+       screen) every time: as soon as an upward scroll reaches the top, or on any
+       upward gesture while already at the top. Input is swallowed while a
+       transition runs, so wheel/trackpad momentum can't skip or re-trigger it. */
     let go = false,
       lockT = 0,
+      lastY = scrollY,
       ty0: number | null = null,
       tUsed = false;
     const setGo = (g: boolean) => {
-      if (g === go || !g) return;
-      go = true;
-      B.classList.add("go");
+      if (g === go) return;
+      go = g;
+      B.classList.toggle("go", g);
       lockT = performance.now() + (RM ? 300 : 1150);
     };
     const locked = () => performance.now() < lockT;
@@ -137,10 +140,13 @@ export default function HomeEffects() {
           lockT = Math.max(lockT, now + 120);
           return;
         } /* swallow trackpad momentum */
-        if (go || !atTop() || Math.abs(e.deltaY) < 1) return;
-        if (e.deltaY > 0) {
+        if (!atTop() || Math.abs(e.deltaY) < 1) return;
+        if (!go && e.deltaY > 0) {
           e.preventDefault();
           setGo(true);
+        } else if (go && e.deltaY < 0) {
+          e.preventDefault();
+          setGo(false);
         }
       },
       { passive: false },
@@ -162,11 +168,15 @@ export default function HomeEffects() {
           if (tUsed && e.cancelable) e.preventDefault();
           return;
         }
-        if (go || !atTop()) return;
-        if (dy > 8) {
+        if (!atTop()) return;
+        if (!go && dy > 8) {
           tUsed = true;
           if (e.cancelable) e.preventDefault();
           setGo(true);
+        } else if (go && dy < -8) {
+          tUsed = true;
+          if (e.cancelable) e.preventDefault();
+          setGo(false);
         }
       },
       { passive: false },
@@ -187,10 +197,13 @@ export default function HomeEffects() {
         e.preventDefault();
         return;
       }
-      if (go || !atTop()) return;
-      if (dn) {
+      if (!atTop()) return;
+      if (!go && dn) {
         e.preventDefault();
         setGo(true);
+      } else if (go && up) {
+        e.preventDefault();
+        setGo(false);
       }
     });
 
@@ -211,6 +224,9 @@ export default function HomeEffects() {
     const onScroll = () => {
       const y = scrollY;
       if (y > 2 && !go) setGo(true);
+      // an upward scroll (wheel, momentum, touch, scrollbar, Home key, #top link) just reached the top
+      else if (y <= 2 && lastY > 2 && go) setGo(false);
+      lastY = y;
       hdr.classList.toggle("solid", y > 60);
       scrub();
     };
