@@ -1,6 +1,7 @@
 :root{--move:cubic-bezier(.7,0,.16,1);--ink:#1F1F1F;--mute:#717173;--soft:#F4F4F5;--line:#E7E7EA;--black:#000;--ease:cubic-bezier(.22,1,.36,1);--g:max(24px,4.4vw)}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:80px;-webkit-text-size-adjust:100%;overflow-anchor:none}
+html{scroll-padding-top:80px;-webkit-text-size-adjust:100%;overflow-anchor:none;scrollbar-gutter:stable}
+html.ilock{overflow:hidden}
 .intro,.intro *{overflow-anchor:none}
 body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;letter-spacing:-.01em;overflow-x:clip;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}

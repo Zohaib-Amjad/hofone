@@ -129,12 +129,14 @@ export default function HomeEffects() {
     /* Once a transition (and any momentum it swallowed) is over, make the intro
        agree with where the page actually is. This catches trackpad gestures
        Chrome won't let us cancel, without toggling more than once per transition. */
+    const html = document.documentElement;
     const settle = () => {
       if (signal.aborted) return;
       if (locked()) {
         setTimeout(settle, lockT - performance.now() + 20);
         return;
       }
+      html.classList.remove("ilock");
       if (!go && scrollY > 2) setGo(true);
       else if (go && scrollY <= 2 && topArrival) setGo(false);
       topArrival = false;
@@ -145,6 +147,18 @@ export default function HomeEffects() {
       B.classList.toggle("go", g);
       lockT = performance.now() + (RM ? 300 : 1150);
       topArrival = false;
+      /* Freeze the page itself while the intro animates. preventDefault alone isn't
+         enough: when a trackpad gesture starts without the cursor having moved since
+         the previous one, Chrome treats it as a continuation of that earlier
+         (uncancelled) scroll and makes its wheel events non-cancelable, so the page
+         would scroll under the transition. Any pixels that already leaked are undone. */
+      if (scrollY < innerHeight / 2) {
+        if (scrollY > 0) {
+          scrollTo({ top: 0, behavior: "instant" });
+          lastY = 0; // a snap back, not an upward arrival at the top
+        }
+        html.classList.add("ilock");
+      }
       setTimeout(settle, lockT - performance.now() + 20);
     }
 
@@ -267,7 +281,7 @@ export default function HomeEffects() {
         else if (y > 2) topArrival = false;
       } else if (y > 2 && !go) setGo(true);
       else if (reachedTop && go) setGo(false);
-      lastY = y;
+      lastY = scrollY; // live value: setGo may have just snapped the page back to the top
       hdr.classList.toggle("solid", y > 60);
       scrub();
     };
@@ -691,6 +705,7 @@ export default function HomeEffects() {
       timeouts.forEach((id) => window.clearTimeout(id));
       intervals.forEach((id) => window.clearInterval(id));
       B.classList.remove("go");
+      html.classList.remove("ilock");
       document.documentElement.style.overflow = "";
     };
   }, []);
