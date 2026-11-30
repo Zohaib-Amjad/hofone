@@ -47,6 +47,16 @@ export default function Header() {
                 <b>Custom platforms</b>
                 <span>AI software built around your process</span>
               </a>
+              {" "}
+              <a href="#demo">
+                <b>SEO</b>
+                <span>Rank higher on search and get found by buyers</span>
+              </a>
+              {" "}
+              <a href="#demo">
+                <b>Ad Management</b>
+                <span>Google and Meta campaigns run for results</span>
+              </a>
             </div>
           </li>
           <li>
