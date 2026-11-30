@@ -18,7 +18,7 @@ export default function Header() {
             </button>
             {" "}
             <div className="panel" id="m-prod">
-              <a href="#crm" data-s="0">
+              <a href="#crm">
                 <b>CRM with Spring</b>
                 <span>Leads, deals and an AI agent that follows up</span>
               </a>
@@ -28,7 +28,7 @@ export default function Header() {
                 <span>A ledger that posts from the source</span>
               </a>
               {" "}
-              <a href="#products" data-s="2">
+              <a href="#hrms">
                 <b>Horizon HRMS</b>
                 <span>Attendance, leave and the time clock</span>
               </a>
@@ -58,25 +58,25 @@ export default function Header() {
             </button>
             {" "}
             <div className="panel one" id="m-sol">
-              <a href="#products">
+              <a href="#crm">
                 <b>Sales</b>
               </a>
-              <a href="#products">
+              <a href="#hrms">
                 <b>HR and people</b>
               </a>
-              <a href="#products">
+              <a href="#connected">
                 <b>Operations</b>
               </a>
-              <a href="#products">
+              <a href="#products" data-s="1">
                 <b>Finance</b>
               </a>
-              <a href="#products">
+              <a href="#customers">
                 <b>Founders</b>
               </a>
             </div>
           </li>
           <li>
-            <a className="top" href="#developers">Developers</a>
+            <a className="top" href="#crm-features">Developers</a>
           </li>
           <li>
             <button className="top" aria-expanded="false" aria-controls="m-co">
@@ -87,13 +87,13 @@ export default function Header() {
             </button>
             {" "}
             <div className="panel one" id="m-co">
-              <a href="#about">
+              <a href="#products">
                 <b>About</b>
               </a>
-              <a href="#careers">
+              <a href="#contact">
                 <b>Careers</b>
               </a>
-              <a href="#partners">
+              <a href="#customers">
                 <b>Partners</b>
               </a>
               <a href="#contact">
@@ -103,8 +103,9 @@ export default function Header() {
           </li>
         </ul>
         <div className="right">
-          <a className="login" href="#signin">Log in</a>
-          <a className="pill w" href="#demo">Book a demo</a>
+          <a className="pill w" href="https://calendly.com/" target="_blank" rel="noopener noreferrer">
+            Book a demo
+          </a>
         </div>
         {" "}
         <button className="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">

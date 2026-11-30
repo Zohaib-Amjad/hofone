@@ -4,12 +4,13 @@ export default function MobileDrawer() {
       <button className="x" id="dx" aria-label="Close menu">×</button>
       {" "}
       <a href="#products">Products</a>
-      <a href="#products">Solutions</a>
-      <a href="#developers">Developers</a>
+      <a href="#crm">Solutions</a>
+      <a href="#crm-features">Developers</a>
       <a href="#contact">Company</a>
-      <a href="#signin">Log in</a>
       {" "}
-      <a className="pill k" href="#demo">Book a demo</a>
+      <a className="pill k" href="https://calendly.com/" target="_blank" rel="noopener noreferrer">
+        Book a demo
+      </a>
     </nav>
   );
 }

@@ -1,6 +1,6 @@
 export default function Proof() {
   return (
-    <section className="proof c" aria-label="Customers">
+    <section className="proof c" id="customers" aria-label="Customers">
       <div className="proof-head">
         <h2 data-r="">Businesses already running on hof/one.</h2>
         <p data-r="">Teams solving real problems with our products, from consultancy to packaging.</p>

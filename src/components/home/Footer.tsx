@@ -14,10 +14,10 @@ export default function Footer() {
           <h4>Products</h4>
           <ul>
             <li>
-              <a href="#products">CRM</a>
+              <a href="#crm">CRM</a>
             </li>
             <li>
-              <a href="#products">Books</a>
+              <a href="#products" data-s="1">Books</a>
             </li>
             <li>
               <a href="#hrms">Horizon HRMS</a>
@@ -34,16 +34,16 @@ export default function Footer() {
           <h4>Solutions</h4>
           <ul>
             <li>
-              <a href="#products">Sales</a>
+              <a href="#crm">Sales</a>
             </li>
             <li>
-              <a href="#products">HR and people</a>
+              <a href="#hrms">HR and people</a>
             </li>
             <li>
-              <a href="#products">Operations</a>
+              <a href="#connected">Operations</a>
             </li>
             <li>
-              <a href="#products">Finance</a>
+              <a href="#products" data-s="1">Finance</a>
             </li>
             <li>
               <a href="#demo">Custom platforms</a>
@@ -54,13 +54,13 @@ export default function Footer() {
           <h4>Company</h4>
           <ul>
             <li>
-              <a href="#about">About</a>
+              <a href="#products">About</a>
             </li>
             <li>
-              <a href="#careers">Careers</a>
+              <a href="#contact">Careers</a>
             </li>
             <li>
-              <a href="#partners">Partners</a>
+              <a href="#customers">Partners</a>
             </li>
             <li>
               <a href="#contact">Contact</a>
