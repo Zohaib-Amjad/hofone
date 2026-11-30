@@ -112,150 +112,77 @@ export default function HomeEffects() {
     on("resize", measure);
     document.fonts?.ready.then(() => !signal.aborted && measure());
 
-    /* Scrolling down from the top plays the photo-to-cards transition and nothing
-       else; the page only scrolls normally after it has finished. Scrolling back
-       up to the top plays it in reverse (the centre card grows back to full
-       screen) every time: as soon as an upward scroll reaches the top, or on any
-       upward gesture while already at the top. Input is swallowed while a
-       transition runs, so wheel/trackpad momentum can't skip or re-trigger it. */
-    let go = false,
-      lockT = 0,
-      lastY = scrollY,
-      topArrival = false, // an upward scroll reached the top while a transition was running
-      ty0: number | null = null,
-      tUsed = false;
-    const locked = () => performance.now() < lockT;
-    const atTop = () => scrollY <= 2;
-    /* Once a transition (and any momentum it swallowed) is over, make the intro
-       agree with where the page actually is. This catches trackpad gestures
-       Chrome won't let us cancel, without toggling more than once per transition. */
-    const html = document.documentElement;
-    const settle = () => {
-      if (signal.aborted) return;
-      if (locked()) {
-        setTimeout(settle, lockT - performance.now() + 20);
-        return;
-      }
-      html.classList.remove("ilock");
-      if (!go && scrollY > 2) setGo(true);
-      else if (go && scrollY <= 2 && topArrival) setGo(false);
-      topArrival = false;
-    };
-    function setGo(g: boolean) {
-      if (g === go) return;
-      go = g;
-      B.classList.toggle("go", g);
-      lockT = performance.now() + (RM ? 300 : 1150);
-      topArrival = false;
-      /* Freeze the page itself while the intro animates. preventDefault alone isn't
-         enough: when a trackpad gesture starts without the cursor having moved since
-         the previous one, Chrome treats it as a continuation of that earlier
-         (uncancelled) scroll and makes its wheel events non-cancelable, so the page
-         would scroll under the transition. Any pixels that already leaked are undone. */
-      if (scrollY < innerHeight / 2) {
-        if (scrollY > 0) {
-          scrollTo({ top: 0, behavior: "instant" });
-          lastY = 0; // a snap back, not an upward arrival at the top
-        }
-        html.classList.add("ilock");
-      }
-      setTimeout(settle, lockT - performance.now() + 20);
-    }
+    /* The photo-to-cards transition is driven by the scroll position itself, not
+       triggered and played on a timer: the intro section is taller than the screen
+       and its stage is sticky, so the first `span` pixels of scroll move the
+       transition from 0 to 1, in both directions, stopping wherever the scroll
+       stops. No input is locked, so trackpad latching and momentum can't desync it.
 
-    /* Wheel and laptop trackpads. Trackpads send many small (often sub-pixel)
-       deltas plus a long momentum tail, and Chrome only lets a two-finger
-       gesture be cancelled if its *first* event is cancelled. So at the top
-       every event in the transition's direction is cancelled, however small,
-       and the transition itself waits for ~24px of mostly vertical travel, so
-       resting fingers and sideways swipes don't trigger it. */
-    let acc = 0,
-      accT = 0;
-    const SWIPE = 24;
-    on(
-      "wheel",
-      (e) => {
-        if (e.ctrlKey) return; // pinch-zoom
-        const now = performance.now();
-        if (locked()) {
-          if (e.cancelable) e.preventDefault();
-          lockT = Math.max(lockT, now + 150); /* swallow trackpad momentum */
-          acc = 0;
-          return;
-        }
-        if (!atTop()) {
-          acc = 0;
-          return;
-        }
-        const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
-        const dx = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaMode === 2 ? e.deltaX * innerWidth : e.deltaX;
-        const toward = go ? dy < 0 : dy > 0; // the direction that plays the next transition
-        if (!toward) return; // e.g. scrolling down when the cards are already shown: normal page scroll
-        if (e.cancelable) e.preventDefault();
-        if (Math.abs(dy) <= Math.abs(dx)) return; // mostly sideways: don't count it
-        if (now - accT > 220) acc = 0; // new gesture
-        accT = now;
-        acc += Math.abs(dy);
-        if (acc >= SWIPE) {
-          acc = 0;
-          setGo(!go);
-        }
-      },
-      { passive: false },
-    );
-    on(
-      "touchstart",
-      (e) => {
-        ty0 = e.touches[0].clientY;
-        tUsed = false;
-      },
-      { passive: true },
-    );
-    on(
-      "touchmove",
-      (e) => {
-        if (ty0 == null) return;
-        const dy = ty0 - e.touches[0].clientY;
-        if (tUsed || locked()) {
-          if (tUsed && e.cancelable) e.preventDefault();
-          return;
-        }
-        if (!atTop()) return;
-        if (!go && dy > 8) {
-          tUsed = true;
-          if (e.cancelable) e.preventDefault();
-          setGo(true);
-        } else if (go && dy < -8) {
-          tUsed = true;
-          if (e.cancelable) e.preventDefault();
-          setGo(false);
-        }
-      },
-      { passive: false },
-    );
-    on(
-      "touchend",
-      () => {
-        ty0 = null;
-      },
-      { passive: true },
-    );
-    on("keydown", (e) => {
-      const t = e.target as Element | null;
-      if (t?.closest && t.closest("input,textarea,select,[contenteditable]")) return;
-      const dn = ["ArrowDown", "PageDown", " ", "Spacebar"].includes(e.key),
-        up = ["ArrowUp", "PageUp"].includes(e.key);
-      if (locked() && (dn || up)) {
-        e.preventDefault();
-        return;
-      }
-      if (!atTop()) return;
-      if (!go && dn) {
-        e.preventDefault();
-        setGo(true);
-      } else if (go && up) {
-        e.preventDefault();
-        setGo(false);
-      }
+       Smoothness: the shown progress eases toward the scroll position every frame
+       (frame-rate independent), which irons out stepped mouse wheels and uneven
+       trackpad deltas. Each variable is written only on the elements that use it,
+       so a frame restyles a few small subtrees instead of the whole stage. */
+    const introSec = $(".intro");
+    const q = (s: string) => intro.querySelector<HTMLElement>(s)!;
+    const sheet = q(".sheet"),
+      photo = q(".photo"),
+      ph = q(".ph"),
+      hero = q(".hero"),
+      frame = q(".frame"),
+      afterT = q(".after>.t"),
+      cards = [...intro.querySelectorAll<HTMLElement>(".card")];
+    let span = 1,
+      stageH = 1,
+      shown = -1, // progress currently on screen
+      raf = 0,
+      rafT = 0;
+    const ss = (x: number) => x * x * (3 - 2 * x); // smoothstep
+    const part = (p: number, a: number, b: number) => ss(clamp((p - a) / (b - a)));
+    const put = (el: HTMLElement, k: string, v: number) => el.style.setProperty(k, v.toFixed(4));
+    const paintIntro = (p: number) => {
+      shown = p;
+      const e = ss(p),
+        h = part(p, 0, 0.4),
+        c = part(p, 0.25, 0.9);
+      put(sheet, "--e", e); // white sheet rises
+      put(photo, "--e", e); // photo shrinks onto the middle card
+      put(ph, "--e", e);
+      put(frame, "--e", e);
+      put(frame, "--f", part(p, 0.55, 1)); // card frame (phones / portrait tablets)
+      put(hero, "--h", h); // hero copy fades out first
+      hero.style.setProperty("--hp", h > 0.5 ? "none" : "auto"); // a faded hero can't be clicked
+      cards.forEach((el) => put(el, "--c", c)); // side cards slide in
+      put(afterT, "--a", part(p, 0.6, 0.95)); // heading above the cards, once the white sheet is behind it
+      // dark header once the rising white sheet has reached it (its top edge is at (1 - e) of the stage)
+      B.classList.toggle("go", (1 - e) * stageH < 60);
+    };
+    const target = () => clamp(scrollY / span);
+    const tick = (t: number) => {
+      raf = 0;
+      if (signal.aborted) return;
+      const dt = Math.min(64, t - rafT);
+      rafT = t;
+      const goal = target();
+      let p = shown + (goal - shown) * (1 - Math.exp(-dt / 85));
+      if (Math.abs(goal - p) < 0.0004) p = goal;
+      paintIntro(p);
+      if (p !== goal) raf = requestAnimationFrame(tick);
+    };
+    const driveIntro = () => {
+      const goal = target();
+      if (RM || shown < 0) return paintIntro(goal); // first paint / reduced motion: no easing
+      if (goal === shown || raf) return;
+      rafT = performance.now();
+      raf = requestAnimationFrame(tick);
+    };
+    const sizeIntro = () => {
+      stageH = intro.offsetHeight;
+      span = Math.max(1, introSec.offsetHeight - stageH);
+    };
+    sizeIntro();
+    on("resize", () => {
+      sizeIntro();
+      paintIntro(target());
     });
 
     /* scroll-scrubbed: Mesh glow grows, closing image drifts */
@@ -274,15 +201,8 @@ export default function HomeEffects() {
 
     const onScroll = () => {
       const y = scrollY;
-      const reachedTop = y <= 2 && lastY > 2; // upward scroll (wheel, momentum, touch, scrollbar, Home key, #top link)
-      if (locked()) {
-        // never toggle mid-transition; settle() reconciles once it ends
-        if (reachedTop) topArrival = true;
-        else if (y > 2) topArrival = false;
-      } else if (y > 2 && !go) setGo(true);
-      else if (reachedTop && go) setGo(false);
-      lastY = scrollY; // live value: setGo may have just snapped the page back to the top
-      hdr.classList.toggle("solid", y > 60);
+      driveIntro();
+      hdr.classList.toggle("solid", y > span + 20); // once the page scrolls past the finished intro
       scrub();
     };
     on("scroll", onScroll, { passive: true });
@@ -705,7 +625,6 @@ export default function HomeEffects() {
       timeouts.forEach((id) => window.clearTimeout(id));
       intervals.forEach((id) => window.clearInterval(id));
       B.classList.remove("go");
-      html.classList.remove("ilock");
       document.documentElement.style.overflow = "";
     };
   }, []);
