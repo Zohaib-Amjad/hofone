@@ -121,32 +121,69 @@ export default function HomeEffects() {
     let go = false,
       lockT = 0,
       lastY = scrollY,
+      topArrival = false, // an upward scroll reached the top while a transition was running
       ty0: number | null = null,
       tUsed = false;
-    const setGo = (g: boolean) => {
+    const locked = () => performance.now() < lockT;
+    const atTop = () => scrollY <= 2;
+    /* Once a transition (and any momentum it swallowed) is over, make the intro
+       agree with where the page actually is. This catches trackpad gestures
+       Chrome won't let us cancel, without toggling more than once per transition. */
+    const settle = () => {
+      if (signal.aborted) return;
+      if (locked()) {
+        setTimeout(settle, lockT - performance.now() + 20);
+        return;
+      }
+      if (!go && scrollY > 2) setGo(true);
+      else if (go && scrollY <= 2 && topArrival) setGo(false);
+      topArrival = false;
+    };
+    function setGo(g: boolean) {
       if (g === go) return;
       go = g;
       B.classList.toggle("go", g);
       lockT = performance.now() + (RM ? 300 : 1150);
-    };
-    const locked = () => performance.now() < lockT;
-    const atTop = () => scrollY <= 2;
+      topArrival = false;
+      setTimeout(settle, lockT - performance.now() + 20);
+    }
+
+    /* Wheel and laptop trackpads. Trackpads send many small (often sub-pixel)
+       deltas plus a long momentum tail, and Chrome only lets a two-finger
+       gesture be cancelled if its *first* event is cancelled. So at the top
+       every event in the transition's direction is cancelled, however small,
+       and the transition itself waits for ~24px of mostly vertical travel, so
+       resting fingers and sideways swipes don't trigger it. */
+    let acc = 0,
+      accT = 0;
+    const SWIPE = 24;
     on(
       "wheel",
       (e) => {
+        if (e.ctrlKey) return; // pinch-zoom
         const now = performance.now();
         if (locked()) {
-          e.preventDefault();
-          lockT = Math.max(lockT, now + 120);
+          if (e.cancelable) e.preventDefault();
+          lockT = Math.max(lockT, now + 150); /* swallow trackpad momentum */
+          acc = 0;
           return;
-        } /* swallow trackpad momentum */
-        if (!atTop() || Math.abs(e.deltaY) < 1) return;
-        if (!go && e.deltaY > 0) {
-          e.preventDefault();
-          setGo(true);
-        } else if (go && e.deltaY < 0) {
-          e.preventDefault();
-          setGo(false);
+        }
+        if (!atTop()) {
+          acc = 0;
+          return;
+        }
+        const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
+        const dx = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaMode === 2 ? e.deltaX * innerWidth : e.deltaX;
+        const toward = go ? dy < 0 : dy > 0; // the direction that plays the next transition
+        if (!toward) return; // e.g. scrolling down when the cards are already shown: normal page scroll
+        if (e.cancelable) e.preventDefault();
+        if (Math.abs(dy) <= Math.abs(dx)) return; // mostly sideways: don't count it
+        if (now - accT > 220) acc = 0; // new gesture
+        accT = now;
+        acc += Math.abs(dy);
+        if (acc >= SWIPE) {
+          acc = 0;
+          setGo(!go);
         }
       },
       { passive: false },
@@ -223,9 +260,13 @@ export default function HomeEffects() {
 
     const onScroll = () => {
       const y = scrollY;
-      if (y > 2 && !go) setGo(true);
-      // an upward scroll (wheel, momentum, touch, scrollbar, Home key, #top link) just reached the top
-      else if (y <= 2 && lastY > 2 && go) setGo(false);
+      const reachedTop = y <= 2 && lastY > 2; // upward scroll (wheel, momentum, touch, scrollbar, Home key, #top link)
+      if (locked()) {
+        // never toggle mid-transition; settle() reconciles once it ends
+        if (reachedTop) topArrival = true;
+        else if (y > 2) topArrival = false;
+      } else if (y > 2 && !go) setGo(true);
+      else if (reachedTop && go) setGo(false);
       lastY = y;
       hdr.classList.toggle("solid", y > 60);
       scrub();
