@@ -8,7 +8,7 @@ export default function Closer() {
             We’ll map one of your real processes onto hof/one in the first call, and show you the next step up.
           </p>
           <div className="ctas" data-r="">
-            <a className="pill k" href="#contact">Book a demo</a>
+            <a className="pill k" href="https://calendly.com/" target="_blank" rel="noopener noreferrer">Book a demo</a>
           </div>
         </div>
         <div className="ascent" data-r="" role="img" aria-label="A staircase rising out of the dark into a window of blue sky" />

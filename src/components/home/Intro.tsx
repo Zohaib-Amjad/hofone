@@ -14,7 +14,7 @@ export default function Intro() {
               CRM, Books and HRMS share one record, so the AI sees the whole business and acts on it.
             </p>
             {" "}
-            <a className="pill k" href="#demo">Book a demo</a>
+            <a className="pill k" href="https://calendly.com/" target="_blank" rel="noopener noreferrer">Book a demo</a>
           </div>
           <div className="cards">
             <div className="card l" style={{ backgroundImage: "url(/img/float.webp)" }}>
@@ -78,7 +78,7 @@ export default function Intro() {
             Premium AI-native software for businesses: CRM, Books and HRMS, with one communication channel called Mesh.
           </p>
           {" "}
-          <a className="pill w fade" style={{ animationDelay: ".45s" }} href="#demo">Book a demo</a>
+          <a className="pill w fade" style={{ animationDelay: ".45s" }} href="https://calendly.com/" target="_blank" rel="noopener noreferrer">Book a demo</a>
         </div>
       </div>
       <script dangerouslySetInnerHTML={{ __html: INTRO_MEASURE_SCRIPT }} />

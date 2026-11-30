@@ -69,7 +69,7 @@ export default function Products() {
                   <b>6</b>
                 </div>
               </div>
-              <a className="pill w" href="#demo">Book a demo</a>
+              <a className="pill w" href="https://calendly.com/" target="_blank" rel="noopener noreferrer">Book a demo</a>
             </div>
             <div className="sc-card glass">
               <span className="eb">Books</span>
@@ -91,7 +91,7 @@ export default function Products() {
                   <b>✓</b>
                 </div>
               </div>
-              <a className="pill w" href="#demo">Book a demo</a>
+              <a className="pill w" href="https://calendly.com/" target="_blank" rel="noopener noreferrer">Book a demo</a>
             </div>
             <div className="sc-card glass">
               <span className="eb">Horizon HRMS</span>
@@ -106,7 +106,7 @@ export default function Products() {
                   <b>96%</b>
                 </div>
               </div>
-              <a className="pill w" href="#demo">Book a demo</a>
+              <a className="pill w" href="https://calendly.com/" target="_blank" rel="noopener noreferrer">Book a demo</a>
             </div>
             <div className="sc-card glass">
               <span className="eb">Mesh</span>
@@ -128,7 +128,7 @@ export default function Products() {
                   <b>11</b>
                 </div>
               </div>
-              <a className="pill w" href="#demo">Book a demo</a>
+              <a className="pill w" href="https://calendly.com/" target="_blank" rel="noopener noreferrer">Book a demo</a>
             </div>
             <div className="sc-card glass">
               <span className="eb">
@@ -156,7 +156,7 @@ export default function Products() {
                   <b>Proposal</b>
                 </div>
               </div>
-              <a className="pill w" href="#demo">Book a demo</a>
+              <a className="pill w" href="https://calendly.com/" target="_blank" rel="noopener noreferrer">Book a demo</a>
             </div>
           </div>
         </div>
